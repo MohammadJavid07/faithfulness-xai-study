@@ -1,0 +1,34 @@
+project:
+  name: faithfulness-xai-study
+  seed: 42
+
+data:
+  dataset_name: sst2
+  train_subset_size: 8000
+  val_size: 872
+  eval_subset_size: 200      # 100 positive, 100 negative
+  stability_sample_size: 100
+  splits_dir: data/splits
+  raw_dir: data/raw
+  processed_dir: data/processed
+
+artifacts:
+  root_dir: artifacts
+  checkpoints_dir: artifacts/checkpoints
+  predictions_dir: artifacts/predictions
+  explanations_dir: artifacts/explanations
+  metrics_dir: artifacts/metrics
+
+outputs:
+  root_dir: outputs
+  figures_dir: outputs/figures
+  tables_dir: outputs/tables
+  reports_dir: outputs/reports
+
+evaluation:
+  top_k_ground_truth: [3, 5]
+  top_k_shortcut: [1, 3, 5]
+  max_aopc_steps: 10
+  max_aopc_length_fraction: 0.5
+  bootstrap_resamples: 1000
+  confidence_level: 0.95
