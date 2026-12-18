@@ -1,25 +1,19 @@
-# Faithfulness Study of LIME, SHAP, and LLM Self-Explanations
+# Faithfulness in Explainable AI (SST-2)
 
-MSc Data Science project investigating whether LIME, SHAP, and LLM-generated explanations reflect actual model behavior vs. human plausibility across linear, DistilBERT, and instruction-tuned LLM sentiment classifiers on SST-2.
+MSc Data Science research repository comparing **LIME**, **SHAP**, and **LLM self-explanations** across three sentiment classifiers on **SST-2**:
+- **Model A:** TF-IDF + L2 Logistic Regression (with exact log-odds feature attributions)
+- **Model B:** Fine-tuned DistilBERT (`distilbert-base-uncased`)
+- **Model C:** Instruction-tuned ~3B LLM (`Qwen/Qwen2.5-3B-Instruct` or similar)
 
-## Project Structure
-- `configs/`: Experiment, model, explainer, and evaluation settings
-- `data/`: Split manifests and local dataset storage (raw/processed gitignored)
-- `artifacts/`: Checkpoints, cached predictions, and cached explanations (gitignored)
-- `outputs/`: Final figures, tables, and reports
-- `src/`: Core modular implementation
-- `scripts/`: Step-by-step CLI entrypoints
-- `notebooks/`: Colab/Kaggle and exploratory notebooks
-- `tests/`: Unit tests for core metrics and alignment logic
+## Research Questions
+- **RQ1 (Ground-Truth Alignment):** Spearman rank correlation ($\rho$) and Top-$k$ ($k \in \{3, 5\}$) overlap against exact log-odds contributions.
+- **RQ2 (ERASER Faithfulness):** Length-capped Area Over the Perturbation Curve (**AOPC**) for Comprehensiveness and Sufficiency.
+- **RQ3 (Shortcut Sensitivity):** Behavioral reliance and Top-$k$ ($k \in \{1, 3, 5\}$) detection under a planted `'zxq'` shortcut (`90%` positive / `10%` negative training injection).
+- **RQ4 (Stability):** Kendall's $\tau$ and Top-$5$ Jaccard similarity under meaning-preserving edits (filler insertion and punctuation/case normalization).
 
-## Progress Checklist
-- [x] Create GitHub repository
-- [x] Clone repository locally
-- [ ] Add `.gitignore`, `README.md`, and push initial commit
-- [ ] Set up Python environment & dependencies
-- [ ] Prepare SST-2 splits (`8,000` train, `872` val, `200` stratified eval)
-- [ ] Run RQ1: Transparent linear model & ground-truth agreement
-- [ ] Run RQ2: Perturbation faithfulness (Comprehensiveness, Sufficiency, AOPC)
-- [ ] Run RQ3: Planted-shortcut (`zxq`) stress test
-- [ ] Run RQ4: Perturbation stability (Kendall's τ, Top-5 Jaccard)
-- [ ] Run statistical analysis (bootstrap CIs, Wilcoxon + Holm-Bonferroni) & plots
+## Setup (Windows PowerShell)
+```powershell
+cd D:\faithfulness-xai-study
+(& d:\faithfulness-xai-study\.venv\Scripts\Activate.ps1)
+$env:PYTHONPATH = "."
+pip install -r requirements.txt

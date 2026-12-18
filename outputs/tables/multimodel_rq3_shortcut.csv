@@ -1,0 +1,3 @@
+model,explainer,acc_present,acc_ablated,acc_drop,relies_on_shortcut,shortcut_detection_top_1,shortcut_detection_top_3,shortcut_detection_top_5
+LinearLogReg,LIME,0.59,0.65,-0.06000000000000005,False,0.0,0.005,0.015
+LinearLogReg,SHAP,0.59,0.65,-0.06000000000000005,False,0.835,0.84,0.845
