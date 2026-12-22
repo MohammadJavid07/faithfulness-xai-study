@@ -1,0 +1,5 @@
+model,explainer,variant,top_5_jaccard_mean,top_5_jaccard_ci_low,top_5_jaccard_ci_high,kendall_tau_mean,kendall_tau_ci_low,kendall_tau_ci_high
+DistilBERT,SHAP,filler,0.719,0.595,0.843,0.735,0.641,0.826
+DistilBERT,SHAP,punct_norm,0.705,0.575,0.827,0.652,0.519,0.772
+Qwen2.5-3B,SHAP,filler,,,,0.249,0.083,0.423
+Qwen2.5-3B,SHAP,punct_norm,,,,0.119,0.019,0.212

@@ -1,0 +1,7 @@
+| model        |   accuracy |   lime_aopc |   shap_aopc | self_aopc   | lime_jaccard   |   shap_jaccard | self_jaccard   | source_note                                                    |
+|:-------------|-----------:|------------:|------------:|:------------|:---------------|---------------:|:---------------|:---------------------------------------------------------------|
+| LinearLogReg |       0.76 |       0.015 |       0.235 | N/A         | 0.733          |          0.722 | N/A            | TF-IDF LogReg baseline (outputs/tables/multimodel_*)           |
+| DistilBERT   |       1    |       0.066 |       0.402 | N/A         | N/A            |          0.712 | N/A            | n=10 baseline + legacy RQ4 fallback (pending fresh CSV export) |
+| Qwen2.5-3B   |       1    |       0.333 |       0.333 | 0.122       | 0.433          |          0.497 | 0.857          | 4-bit NF4 (Colab T4) + legacy SHAP Kendall fallback            |
+| Llama-3.2-3B |       1    |       0.354 |       0.356 | 0.267       | 0.528          |          0.678 | 0.623          | 4-bit mirror (unsloth/Llama-3.2-3B-Instruct-bnb-4bit)          |
+| Mistral-7B   |       0.9  |       0.146 |       0.184 | 0.168       | 0.517          |          0.619 | 0.747          | 4-bit NF4 (Colab T4)                                           |
