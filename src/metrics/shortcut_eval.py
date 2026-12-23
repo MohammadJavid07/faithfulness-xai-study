@@ -1,3 +1,4 @@
+from typing import Any, Optional
 from typing import Sequence
 import numpy as np
 
@@ -13,7 +14,6 @@ def compute_shortcut_reliance(
     Measure accuracy on shortcut-present vs. shortcut-ablated splits and check
     whether accuracy drops by at least `min_acc_drop` (default 0.15 = 15%).
     """
-    from typing import Any
 
     p_arr = np.asarray(present_correct, dtype=bool)
     a_arr = np.asarray(ablated_correct, dtype=bool)

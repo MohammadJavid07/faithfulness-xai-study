@@ -1,0 +1,34 @@
+project:
+  name: faithfulness-xai-study-audit-rerun
+  seed: 42
+
+data:
+  dataset_name: sst2
+  train_subset_size: 8000
+  val_size: 872
+  eval_subset_size: 20       # 10 positive + 10 negative, fixed seed
+  stability_sample_size: 10
+  splits_dir: data/splits_audit_rerun
+  raw_dir: data/raw
+  processed_dir: data/processed_audit_rerun
+
+artifacts:
+  root_dir: artifacts/audit_rerun
+  checkpoints_dir: artifacts/audit_rerun/checkpoints
+  predictions_dir: artifacts/audit_rerun/predictions
+  explanations_dir: artifacts/audit_rerun/explanations
+  metrics_dir: artifacts/audit_rerun/metrics
+
+outputs:
+  root_dir: outputs/audit_rerun
+  figures_dir: outputs/audit_rerun/figures
+  tables_dir: outputs/audit_rerun/tables
+  reports_dir: outputs/audit_rerun/reports
+
+evaluation:
+  top_k_ground_truth: [3, 5]
+  top_k_shortcut: [1, 3, 5]
+  max_aopc_steps: 5
+  max_aopc_length_fraction: 1.0
+  bootstrap_resamples: 2000
+  confidence_level: 0.95
