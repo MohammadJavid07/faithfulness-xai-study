@@ -33,10 +33,28 @@ class HFCausalSentimentLLM:
         if self.tokenizer.pad_token is None:
             self.tokenizer.pad_token = self.tokenizer.eos_token
 
+        # Detect whether the checkpoint is already quantized.
+        is_prequantized = "bnb-4bit" in self.model_id.lower()
+
+        # Configure 4-bit NF4 quantization for non-quantized models.
+        model_kwargs = {
+            "device_map": "auto" if torch.cuda.is_available() else None,
+        }
+
+        if load_in_4bit and torch.cuda.is_available() and not is_prequantized:
+            quantization_config = BitsAndBytesConfig(
+                load_in_4bit=True,
+                bnb_4bit_quant_type="nf4",
+                bnb_4bit_compute_dtype=torch.float16,
+                bnb_4bit_use_double_quant=True,
+            )
+            model_kwargs["quantization_config"] = quantization_config
+        else:
+            model_kwargs["torch_dtype"] = torch.float16
+
         self.model = AutoModelForCausalLM.from_pretrained(
             self.model_id,
-            torch_dtype=torch.float16,
-            device_map="auto" if torch.cuda.is_available() else None,
+            **model_kwargs,
         )
 
         self.model.eval()
