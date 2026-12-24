@@ -222,6 +222,61 @@ def extract_self_scores(self_exp: dict) -> dict[str, float]:
     return result
 
 
+
+def load_benchmark_checkpoint(checkpoint_path, expected_metadata):
+    """Load a checkpoint and reject incompatible experiment settings."""
+    if not checkpoint_path.exists():
+        print("No previous checkpoint found. Starting a new run.")
+        return [], []
+
+    with checkpoint_path.open("rb") as f:
+        checkpoint = pickle.load(f)
+
+    if checkpoint.get("metadata") != expected_metadata:
+        raise ValueError(
+            "Checkpoint metadata does not match this experiment. "
+            "Do not reuse results from a different configuration. "
+            f"Checkpoint: {checkpoint_path}"
+        )
+
+    faithfulness_rows = checkpoint["faithfulness_rows"]
+    stability_rows = checkpoint["stability_rows"]
+
+    print(
+        f"Checkpoint loaded: {len(faithfulness_rows)} "
+        "completed samples."
+    )
+
+    return faithfulness_rows, stability_rows
+
+
+def save_benchmark_checkpoint(
+    checkpoint_path,
+    metadata,
+    faithfulness_rows,
+    stability_rows,
+):
+    """Atomically save both result collections in one checkpoint."""
+    checkpoint_path.parent.mkdir(parents=True, exist_ok=True)
+
+    temporary_path = checkpoint_path.with_name(
+        checkpoint_path.name + ".tmp"
+    )
+
+    checkpoint = {
+        "metadata": metadata,
+        "faithfulness_rows": faithfulness_rows,
+        "stability_rows": stability_rows,
+    }
+
+    with temporary_path.open("wb") as f:
+        pickle.dump(checkpoint, f, protocol=pickle.HIGHEST_PROTOCOL)
+        f.flush()
+        os.fsync(f.fileno())
+
+    os.replace(temporary_path, checkpoint_path)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument(
@@ -269,6 +324,34 @@ def main():
         len(texts),
     )
 
+    # Identify this exact experiment to prevent unsafe checkpoint reuse.
+    config_path = Path(args.config)
+
+    eval_content = eval_df[["idx", "sentence", "label"]].to_csv(
+        index=False
+    ).encode("utf-8")
+
+    config_content = config_path.read_bytes()
+
+    run_metadata = {
+        "model_key": args.model_key,
+        "n_samples": len(texts),
+        "lime_samples": args.lime_samples,
+        "shap_evals": args.shap_evals,
+        "seed": int(cfg["project"]["seed"]),
+        "stability_size": stability_size,
+        "evaluation_sha256": hashlib.sha256(
+            eval_content
+        ).hexdigest(),
+        "config_sha256": hashlib.sha256(
+            config_content
+        ).hexdigest(),
+    }
+
+    checkpoint_path = (
+        out_dir / f"benchmark_checkpoint_{args.model_key}.pkl"
+    )
+
     wrapper = HFCausalSentimentLLM(
         args.model_key,
         load_in_4bit=True,
@@ -281,7 +364,7 @@ def main():
 
     lime_exp = LimeTextExplainer(
         class_names=["negative", "positive"],
-        split_expression=r"\S+",
+        split_expression=r"\s+",
         random_state=int(cfg["project"]["seed"]),
     )
 
@@ -293,12 +376,28 @@ def main():
         seed=int(cfg["project"]["seed"]),
     )
 
-    faithfulness_rows = []
-    stability_rows = []
+    faithfulness_rows, stability_rows = load_benchmark_checkpoint(
+        checkpoint_path,
+        run_metadata,
+    )
 
-    correct = 0
+    completed_sample_indices = {
+        int(row["sample_idx"]) for row in faithfulness_rows
+    }
+
+    correct = sum(
+        int(bool(row["correct_prediction"]))
+        for row in faithfulness_rows
+    )
 
     for sample_idx, (text, true_label) in enumerate(zip(texts, labels)):
+        if sample_idx in completed_sample_indices:
+            print(
+                f"[{sample_idx + 1}/{len(texts)}] "
+                "Already completed. Skipping."
+            )
+            continue
+
         print(
             f"\n[{sample_idx + 1}/{len(texts)}] "
             f"Processing {args.model_key}"
@@ -534,6 +633,16 @@ def main():
                     "self_perturbed_label_agreement":
                         perturbed_self_agreement,
                 })
+
+        # Save only after this sample and its stability tests finish.
+        save_benchmark_checkpoint(
+            checkpoint_path,
+            run_metadata,
+            faithfulness_rows,
+            stability_rows,
+        )
+
+        completed_sample_indices.add(sample_idx)
 
     # ------------------------------------------------------
     # Save separate result files
