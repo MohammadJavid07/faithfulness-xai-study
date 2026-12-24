@@ -295,7 +295,7 @@ def main():
         "--out-dir",
         default=(
             "/content/drive/MyDrive/faithfulness-xai-study/"
-            "outputs/audit_rerun/5model_bench"
+            "outputs/audit_rerun/5model_bench_corrected"
         ),
     )
     args = parser.parse_args()
@@ -324,6 +324,49 @@ def main():
         len(texts),
     )
 
+    # Select a deterministic, class-balanced subset from the actual
+    # evaluation examples used in this benchmark.
+    if stability_size % 2 != 0:
+        raise ValueError(
+            "stability_sample_size must be even for balanced selection."
+        )
+
+    seed = int(cfg["project"]["seed"])
+    half_stability = stability_size // 2
+
+    positive_pool = eval_df[eval_df["label"] == 1]
+    negative_pool = eval_df[eval_df["label"] == 0]
+
+    if (
+        len(positive_pool) < half_stability
+        or len(negative_pool) < half_stability
+    ):
+        raise ValueError(
+            "Not enough examples in one class for balanced stability selection."
+        )
+
+    stability_df = pd.concat([
+        positive_pool.sample(n=half_stability, random_state=seed),
+        negative_pool.sample(n=half_stability, random_state=seed + 1),
+    ]).sample(frac=1, random_state=seed).reset_index(drop=True)
+
+    stability_original_indices = set(
+        stability_df["idx"].astype(int).tolist()
+    )
+
+    stability_df[["idx", "sentence", "label"]].to_csv(
+        out_dir / "stability_eval_subset.csv",
+        index=False,
+    )
+
+    print("Selected stability examples:", len(stability_df))
+    print("Stability class counts:")
+    print(stability_df["label"].value_counts().sort_index().to_dict())
+    print(
+        "Original SST-2 indices:",
+        sorted(stability_original_indices),
+    )
+
     # Identify this exact experiment to prevent unsafe checkpoint reuse.
     config_path = Path(args.config)
 
@@ -340,6 +383,7 @@ def main():
         "shap_evals": args.shap_evals,
         "seed": int(cfg["project"]["seed"]),
         "stability_size": stability_size,
+        "stability_original_indices": sorted(stability_original_indices),
         "evaluation_sha256": hashlib.sha256(
             eval_content
         ).hexdigest(),
@@ -530,7 +574,7 @@ def main():
         # --------------------------------------------------
         # 4. RQ4 stability on configured subset only
         # --------------------------------------------------
-        if sample_idx < stability_size:
+        if int(eval_df.iloc[sample_idx]["idx"]) in stability_original_indices:
             original_lime_top = ranked_words(lime_scores)
             original_shap_top = ranked_words(shap_scores)
             original_self_top = ranked_words(self_scores)
