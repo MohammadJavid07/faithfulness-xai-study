@@ -1,0 +1,4 @@
+model,metric,explainer_a,explainer_b,statistic,p_value,p_value_holm,n_pairs
+InstructionLLM,aopc_comprehensiveness,LIME,SHAP,182.0,0.4427108127662316,1.0,30
+InstructionLLM,aopc_comprehensiveness,LIME,LLM_SelfExp,167.0,0.18396909348666668,0.55190728046,30
+InstructionLLM,aopc_comprehensiveness,SHAP,LLM_SelfExp,161.0,0.1459994912147522,0.4379984736442566,30
